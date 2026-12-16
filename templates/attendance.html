@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Посещаемость{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Посещаемость</h1></div></div>
+{% if user.role == 'teacher' %}
+  {% if not cls %}<div class="empty">Вам пока не назначены уроки.</div>{% else %}
+  <form method="get" class="card flat mb"><div class="fg">
+    <div><label>Класс</label><select name="c" onchange="this.form.submit()">{% for c in classes %}<option {{ 'selected' if c == cls }}>{{ c }}</option>{% endfor %}</select></div>
+    <div><label>Дата</label><input type="date" name="d" value="{{ day.isoformat() }}" onchange="this.form.submit()"></div>
+    <div><a class="btn green sm" href="{{ url_for('export_attendance', c=cls) }}">⬇ CSV</a></div></div></form>
+  <form method="post" class="card"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="c" value="{{ cls }}"><input type="hidden" name="d" value="{{ day.isoformat() }}">
+    <h2>{{ cls }} · {{ day|ru }}</h2>
+    {% for st in studs %}<div class="att-row" style="grid-template-columns:1fr auto"><b>{{ st.full_name }}</b>
+      <div class="seg">{% for code, title in STATUS.items() %}<input type="radio" id="s{{ st.id }}{{ code }}" name="st_{{ st.id }}" value="{{ code }}" {{ 'checked' if marks.get(st.id, 'present') == code }}><label for="s{{ st.id }}{{ code }}" class="s-{{ code }}">{{ title }}</label>{% endfor %}</div></div>{% endfor %}
+    <button class="btn green mt">Сохранить</button></form>
+  {% endif %}
+{% else %}
+  {% if not kid %}<div class="empty">К вашей учётной записи не привязан ученик.</div>{% else %}
+  {% include '_kids.html' %}
+  <div class="card"><h2>{{ kid.full_name }}</h2><p><a class="btn green sm" href="{{ url_for('export_attendance', kid=kid.id) }}">⬇ Скачать (CSV)</a></p>
+    {% for r in records %}<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><span>{{ r.date|ru }}</span>
+      <span class="badge {{ 'b-rose' if r.status == 'absent' else 'b-yellow' if r.status == 'late' else 'b-green' }}">{{ STATUS[r.status] }}</span></div>
+    {% else %}<div class="empty">Отметок пока нет</div>{% endfor %}</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

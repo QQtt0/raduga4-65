@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Пользователи</h1></div><a class="btn green sm" href="{{ url_for('export_grades') }}">⬇ Все оценки школы (CSV)</a></div>
+<form method="get" class="card flat mb"><div class="fg">
+  <div><label>Поиск по ФИО или логину</label><input name="q" value="{{ q }}" placeholder="Начните вводить…"></div>
+  <div><label>Роль</label><select name="role"><option value="">Все роли</option>{% for k, v in ROLES.items() %}<option value="{{ k }}" {{ 'selected' if k == role }}>{{ v }}</option>{% endfor %}</select></div>
+  <div><button class="btn ghost">Найти</button></div></div></form>
+<div class="card mb"><h2>Новый пользователь</h2>
+  <form method="post" action="{{ url_for('user_add') }}" class="fg"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div><label>Логин</label><input name="login" required></div>
+    <div><label>Пароль (от 6 символов)</label><input name="password" minlength="6" required></div>
+    <div class="full"><label>ФИО</label><input name="full_name" required></div>
+    <div><label>Роль</label><select name="role">{% for k, v in ROLES.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></div>
+    <div><label>Класс (для ученика)</label><input name="class_name" placeholder="9А"></div>
+    <div><label>Родитель (для ученика)</label><select name="parent_id"><option value="">—</option>{% for p in parents %}<option value="{{ p.id }}">{{ p.full_name }}</option>{% endfor %}</select></div>
+    <div><button class="btn">Создать</button></div></form></div>
+<div class="card"><div class="tw"><table><thead><tr><th>Логин</th><th>ФИО</th><th>Роль</th><th>Класс</th><th>Статус</th><th></th></tr></thead><tbody>
+{% for u in users %}<tr><td>{{ u.login }}</td><td>{{ u.full_name }}</td><td><span class="badge">{{ ROLES[u.role] }}</span></td><td>{{ u.class_name or '' }}</td>
+  <td>{% if u.is_active %}<span class="badge b-green">активен</span>{% else %}<span class="badge b-rose">заблокирован</span>{% endif %}</td>
+  <td class="right" style="white-space:nowrap"><form method="post" action="{{ url_for('user_password', uid=u.id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input name="password" type="password" minlength="6" placeholder="Новый пароль" style="width:150px;padding:6px 10px" required> <button class="btn ghost sm">Сменить пароль</button></form>
+  <form method="post" action="{{ url_for('user_toggle', uid=u.id) }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn ghost sm">{{ 'Заблокировать' if u.is_active else 'Разблокировать' }}</button></form>
+    {% if u.id != user.id %}<form method="post" action="{{ url_for('user_delete', uid=u.id) }}" class="inline" onsubmit="return confirm('Удалить пользователя {{ u.short }}? Действие нельзя отменить.')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn danger sm">Удалить</button></form>{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>
+{% endblock %}

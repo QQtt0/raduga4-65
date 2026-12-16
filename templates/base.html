@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Радуга{% endblock %} · Радуга</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% if user %}
+{% macro nav(endpoint, icon, label) %}<a href="{{ url_for(endpoint) }}" class="{{ 'on' if request.endpoint == endpoint }}"><span class="ic">{{ icon }}</span>{{ label }}</a>{% endmacro %}
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="{{ url_for('home') }}" style="text-decoration:none"><i>🌈</i><div>Радуга<small>школьный дневник</small></div></a>
+    <nav class="nav">
+      {{ nav('home', '🏠', 'Главная') }}
+      {{ nav('schedule', '🗓️', 'Расписание') }}
+      {% if user.role != 'admin' %}{{ nav('grades', '⭐', 'Оценки') }}{{ nav('homework', '📝', 'Домашние задания') }}{{ nav('attendance', '✅', 'Посещаемость') }}{% endif %}
+      {{ nav('news', '📢', 'Объявления') }}
+      {% if user.role == 'admin' %}{{ nav('users', '👥', 'Пользователи') }}{{ nav('backup', '💾', 'Резервные копии') }}{% endif %}
+    </nav>
+    <div class="me">
+      <div class="ava">{{ user.initials }}</div>
+      <div class="grow"><b>{{ user.short }}</b><small>{{ ROLES[user.role] }}</small><br>
+        <a href="{{ url_for('password') }}" class="small">Сменить пароль</a><br>
+        <form method="post" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="small" style="border:0;background:none;color:var(--violet-d);cursor:pointer;font:inherit;padding:0">Выйти</button></form></div>
+    </div>
+  </aside>
+  <main class="main">
+    {% for cat, msg in get_flashed_messages(with_categories=true) %}<div class="flash {{ cat }}">{{ msg }}</div>{% endfor %}
+    {% block content %}{% endblock %}
+    <p class="muted small" style="margin-top:28px">⏱ Страница сформирована за {{ elapsed_ms() }} мс</p>
+  </main>
+</div>
+{% else %}{% block bare %}{% endblock %}{% endif %}
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Домашние задания{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Домашние задания</h1></div></div>
+{% include '_kids.html' %}
+{% if user.role == 'teacher' %}
+<div class="card mb"><h2>Новое задание</h2>
+  <form method="post" action="{{ url_for('homework_add') }}" class="grid" style="gap:14px"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div class="fg"><div><label>Класс и предмет</label><select name="pair">{% for p in pairs %}<option value="{{ p }}">{{ p.replace('|', ' — ') }}</option>{% endfor %}</select></div>
+      <div><label>Сдать до</label><input type="date" name="due" required></div></div>
+    <div><label>Задание</label><textarea name="text" maxlength="1000" required></textarea></div>
+    <div><button class="btn yellow">Добавить</button></div></form></div>
+{% endif %}
+<div class="grid g2">
+{% for h in items %}<div class="card flat"><div class="row" style="justify-content:space-between"><h3>{{ h.subject }}</h3><span class="badge {{ 'b-rose' if h.due < today else 'b-green' }}">до {{ h.due|ru }}</span></div>
+  <p class="muted small" style="margin:0 0 8px">{{ h.class_name }} · {{ h.teacher.short }}</p><div style="white-space:pre-wrap">{{ h.text }}</div>
+  {% if user.role == 'teacher' %}<form method="post" action="{{ url_for('homework_delete', hid=h.id) }}" class="mt" onsubmit="return confirm('Удалить задание?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn danger sm">Удалить</button></form>{% endif %}</div>
+{% else %}<div class="empty" style="grid-column:1/-1">Заданий пока нет</div>{% endfor %}
+</div>
+{% endblock %}

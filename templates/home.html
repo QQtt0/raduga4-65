@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<div class="card hero mb"><h1>Привет, {{ user.full_name.split()[1] if user.full_name.split()|length > 1 else user.full_name }}! 👋</h1>
+  <p>Сегодня {{ today|ru }}{% if today.weekday() < 5 %}, {{ DAYS[today.weekday()]|lower }}{% else %}, выходной{% endif %}</p></div>
+
+{% if user.role in ('student', 'parent') %}
+  {% if not kid %}<div class="empty">К вашей учётной записи не привязан ученик. Обратитесь к администратору.</div>{% else %}
+  {% include '_kids.html' %}
+  <div class="grid g3 mb">
+    <div class="kpi k-lav"><span>Средний балл</span><b>{{ avg|f2 }}</b></div>
+    <div class="kpi k-mint"><span>Уроков сегодня</span><b>{{ lessons|length }}</b></div>
+    <div class="kpi k-rose"><span>Пропусков всего</span><b>{{ missed }}</b></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h2>Уроки сегодня</h2>
+      {% for l in lessons %}<div class="lesson"><div class="n">{{ l.number }}</div><div class="grow"><b>{{ l.subject }}</b><small>{{ l.teacher.short }} · каб. {{ l.room }}</small></div></div>
+      {% else %}<div class="empty">Сегодня уроков нет 🌿</div>{% endfor %}</div>
+    <div class="card"><h2>Последние оценки</h2>
+      {% for x in last %}<div class="row" style="justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)"><div><b>{{ x.subject }}</b><br><small class="muted">{{ x.date|ru }}</small></div><span class="gp g{{ x.value }}">{{ x.value }}</span></div>
+      {% else %}<div class="empty">Оценок пока нет</div>{% endfor %}</div>
+    <div class="card"><h2>Домашние задания</h2>
+      {% for h in homework %}<div class="lesson"><div class="n" style="font-size:12px">{{ h.due|dm }}</div><div class="grow"><b>{{ h.subject }}</b><small>{{ h.text }}</small></div></div>
+      {% else %}<div class="empty">Всё сделано ✨</div>{% endfor %}</div>
+    <div class="card"><h2>Объявления</h2>
+      {% for n in news %}<div class="news all"><h3>{{ n.title }}</h3><small class="muted">{{ n.created|ru }}</small></div>{% else %}<div class="empty">Пока тихо</div>{% endfor %}</div>
+  </div>
+  {% endif %}
+
+{% elif user.role == 'teacher' %}
+  <div class="grid g2">
+    <div class="card"><h2>Ваши уроки сегодня</h2>
+      {% for l in lessons %}<div class="lesson"><div class="n">{{ l.number }}</div><div class="grow"><b>{{ l.subject }} · {{ l.class_name }}</b><small>каб. {{ l.room }}</small></div>
+        <a class="btn sm" href="{{ url_for('grades', pair=l.class_name ~ '|' ~ l.subject) }}">Журнал</a></div>
+      {% else %}<div class="empty">Сегодня уроков нет 🌿</div>{% endfor %}</div>
+    <div class="card"><h2>Объявления</h2>
+      {% for n in news %}<div class="news all"><h3>{{ n.title }}</h3><small class="muted">{{ n.created|ru }}</small></div>{% else %}<div class="empty">Пока тихо</div>{% endfor %}</div>
+  </div>
+
+{% else %}
+  <div class="grid g4 mb">{% for label, v in counts %}<div class="kpi {{ ['k-lav','k-mint','k-cream','k-rose'][loop.index0] }}"><span>{{ label }}</span><b>{{ v }}</b></div>{% endfor %}</div>
+  <div class="card"><h2>Быстрые действия</h2><div class="row">
+    <a class="btn" href="{{ url_for('users') }}">Пользователи</a><a class="btn green" href="{{ url_for('schedule') }}">Расписание</a><a class="btn yellow" href="{{ url_for('news') }}">Объявление</a></div></div>
+{% endif %}
+{% endblock %}

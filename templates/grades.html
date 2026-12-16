@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}Оценки{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Оценки</h1></div></div>
+
+{% if user.role == 'teacher' %}
+  {% if not cur %}<div class="empty">Вам пока не назначены уроки в расписании.</div>{% else %}
+  <form method="get" class="card flat mb"><div class="fg"><div><label>Класс и предмет</label>
+    <select name="pair" onchange="this.form.submit()">{% for p in pairs %}<option value="{{ p }}" {{ 'selected' if p == cur }}>{{ p.replace('|', ' — ') }}</option>{% endfor %}</select></div>
+    <div><label>Поиск по ФИО</label><input name="q" value="{{ q }}" placeholder="Начните вводить…"></div>
+    <div><button class="btn ghost">Найти</button> <a class="btn green sm" href="{{ url_for('export_grades', pair=cur) }}">⬇ CSV</a></div></div></form>
+  <div class="card mb"><h2>Поставить оценку</h2>
+    <form method="post" action="{{ url_for('grade_add') }}" class="grid" style="gap:16px"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="pair" value="{{ cur }}">
+      <div class="fg"><div><label>Ученик</label><select name="student" required>{% for r in rows %}<option value="{{ r.st.id }}">{{ r.st.full_name }}</option>{% endfor %}</select></div>
+        <div><label>Дата</label><input type="date" name="date" value="{{ today.isoformat() }}" max="{{ today.isoformat() }}" required></div>
+        <div><label>Комментарий</label><input name="comment" maxlength="200" placeholder="Необязательно"></div></div>
+      <div class="row" style="gap:24px"><div class="valpick">{% for v in [5, 4, 3, 2, 1] %}<input type="radio" id="v{{ v }}" name="value" value="{{ v }}" required><label for="v{{ v }}" class="gp g{{ v }}">{{ v }}</label>{% endfor %}</div>
+        <button class="btn green">Сохранить оценку</button></div></form></div>
+  <div class="card"><h2>Журнал класса</h2><div class="tw"><table><thead><tr><th>Ученик</th><th>Оценки</th><th>Средний</th></tr></thead><tbody>
+    {% for r in rows %}<tr><td><b>{{ r.st.short }}</b></td>
+      <td>{% for x in r.grades %}<form method="post" action="{{ url_for('grade_delete', gid=x.id) }}" class="inline" onsubmit="return confirm('Удалить оценку {{ x.value }}?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="gp g{{ x.value }}" style="border:0;cursor:pointer;font:inherit;font-weight:800" title="{{ x.date|ru }} {{ x.comment or '' }} — нажмите, чтобы удалить">{{ x.value }}</button></form>{% endfor %}</td>
+      <td>{% if r.avg %}<span class="gp g{{ 5 if r.avg >= 4.5 else 4 if r.avg >= 3.5 else 3 if r.avg >= 2.5 else 2 }}" style="min-width:48px">{{ r.avg|f2 }}</span>{% else %}—{% endif %}</td></tr>{% endfor %}
+  </tbody></table></div>
+  {% if rows %}<p class="muted small mt">Чтобы удалить оценку, нажмите на неё (будет подтверждение).</p>{% endif %}</div>
+  {% endif %}
+
+{% else %}
+  {% if not kid %}<div class="empty">К вашей учётной записи не привязан ученик.</div>{% else %}
+  {% include '_kids.html' %}
+  <div class="card mb row" style="gap:28px"><div class="ring" style="--p:{{ ((total or 0) / 5 * 100)|round }}"><span>{{ total|f2 }}</span></div>
+    <div><h2>Средний балл</h2><p class="muted">{{ kid.full_name }} · {{ kid.class_name }}</p><a class="btn green sm" href="{{ url_for('export_grades', kid=kid.id) }}">⬇ Скачать оценки (CSV)</a></div></div>
+  <div class="card"><h2>По предметам</h2>
+    {% for s in subjects %}<div class="subj"><div class="hd"><h3>{{ s.name }}</h3><b style="font-size:18px">{{ s.avg|f2 }}</b></div>
+      <div class="bar mb"><i style="width:{{ ((s.avg or 0) / 5 * 100)|round }}%"></i></div>
+      <div>{% for x in s.grades %}<span class="gp g{{ x.value }}" title="{{ x.date|ru }}">{{ x.value }}</span>{% endfor %}</div></div>
+    {% else %}<div class="empty">Оценок пока нет</div>{% endfor %}</div>
+  {% endif %}
+{% endif %}
+{% endblock %}

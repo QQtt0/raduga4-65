@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Расписание{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Расписание</h1>{% if cls %}<p>Класс {{ cls }}</p>{% endif %}</div>
+  {% if classes %}<div class="tabs">{% for c in classes %}<a class="{{ 'on' if c == cls }}" href="{{ url_for('schedule', c=c) }}">{{ c }}</a>{% endfor %}</div>{% endif %}</div>
+{% include '_kids.html' %}
+{% if not cls %}<div class="empty">Расписания пока нет.</div>{% else %}
+<div class="week">
+{% for d in range(5) %}
+  <section class="card day"><header><b>{{ DAYS[d] }}</b></header><div class="lessons">
+    {% for l in days[d] %}<div class="dl"><div class="n">{{ l.number }}</div><div><b>{{ l.subject }}</b><br><small class="muted">{{ l.teacher.short }} · каб. {{ l.room }}</small></div>
+      <div>{% if user.role == 'admin' %}<form method="post" action="{{ url_for('schedule_delete', lid=l.id) }}" onsubmit="return confirm('Удалить урок?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button class="btn danger sm">×</button></form>{% endif %}</div></div>
+    {% else %}<div class="empty" style="margin-top:10px">Уроков нет</div>{% endfor %}
+  </div></section>
+{% endfor %}
+</div>{% endif %}
+{% if user.role == 'admin' %}
+<div class="card mt"><h2>Добавить урок</h2>
+<form method="post" action="{{ url_for('schedule_add') }}" class="fg"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+  <div><label>Класс</label><input name="class_name" value="{{ cls or '' }}" required placeholder="9А"></div>
+  <div><label>День</label><select name="weekday">{% for d in DAYS %}<option value="{{ loop.index0 }}">{{ d }}</option>{% endfor %}</select></div>
+  <div><label>№ урока</label><select name="number">{% for i in range(1, 9) %}<option>{{ i }}</option>{% endfor %}</select></div>
+  <div><label>Предмет</label><input name="subject" required></div>
+  <div><label>Учитель</label><select name="teacher_id">{% for t in teachers %}<option value="{{ t.id }}">{{ t.full_name }}</option>{% endfor %}</select></div>
+  <div><label>Кабинет</label><input name="room" maxlength="10"></div>
+  <div><button class="btn">Добавить</button></div></form></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Объявления{% endblock %}
+{% block content %}
+<div class="top"><div><h1>Объявления</h1></div></div>
+<form method="get" class="card flat mb"><div class="fg"><div><label>Поиск по объявлениям</label><input name="q" value="{{ q }}" placeholder="Слово из заголовка или текста"></div><div><button class="btn ghost">Найти</button></div></div></form>
+{% if user.role in ('teacher', 'admin') %}
+<div class="card mb"><h2>Новое объявление</h2>
+  <form method="post" action="{{ url_for('news_add') }}" class="grid" style="gap:14px"><input type="hidden" name="csrf" value="{{ csrf_token() }}">
+    <div><label>Заголовок</label><input name="title" maxlength="150" required></div>
+    <div><label>Текст</label><textarea name="text" maxlength="1000" required></textarea></div>
+    <div><button class="btn yellow">Опубликовать</button></div></form></div>
+{% endif %}
+{% for n in items %}<div class="news all"><h3>{{ n.title }}</h3><p>{{ n.text }}</p><small class="muted">{{ n.author.short }} · {{ n.created|ru }}</small>
+  {% if user.role == 'admin' or n.author_id == user.id %}<form method="post" action="{{ url_for('news_delete', nid=n.id) }}" class="inline" onsubmit="return confirm('Удалить?')"><input type="hidden" name="csrf" value="{{ csrf_token() }}"> <button class="btn danger sm" style="margin-left:10px">Удалить</button></form>{% endif %}</div>
+{% else %}<div class="empty">Объявлений пока нет</div>{% endfor %}
+{% endblock %}

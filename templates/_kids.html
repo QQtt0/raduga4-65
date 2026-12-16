@@ -1,0 +1,1 @@
+{% if kids and kids|length > 1 %}<div class="tabs mb">{% for k in kids %}<a class="{{ 'on' if k.id == kid.id }}" href="{{ url_for(request.endpoint, kid=k.id) }}">{{ k.short }} · {{ k.class_name }}</a>{% endfor %}</div>{% endif %}
